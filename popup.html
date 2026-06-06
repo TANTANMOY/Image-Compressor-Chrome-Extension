@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Image Compressor</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 360px;
+      min-height: 480px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f0f13;
+      color: #e8e8f0;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #6c63ff, #3ecfcf);
+      padding: 16px 18px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-icon { font-size: 22px; }
+
+    .header h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 0.3px;
+    }
+
+    .header p {
+      font-size: 11px;
+      color: rgba(255,255,255,0.75);
+      margin-top: 1px;
+    }
+
+    .body { padding: 16px; }
+
+    /* Drop zone */
+    .dropzone {
+      border: 2px dashed #3a3a50;
+      border-radius: 12px;
+      padding: 28px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: #16161f;
+      position: relative;
+    }
+
+    .dropzone:hover, .dropzone.drag-over {
+      border-color: #6c63ff;
+      background: #1d1d2e;
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+
+    .dropzone .dz-icon { font-size: 32px; margin-bottom: 8px; }
+
+    .dropzone .dz-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #c0c0d8;
+    }
+
+    .dropzone .dz-sub {
+      font-size: 11px;
+      color: #666680;
+      margin-top: 4px;
+    }
+
+    /* Target size controls */
+    .controls {
+      margin-top: 14px;
+      background: #16161f;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .controls label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #8888aa;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      padding: 6px 0;
+      border-radius: 6px;
+      border: 1.5px solid #2e2e42;
+      background: #1e1e2e;
+      color: #a0a0c0;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .preset-btn:hover, .preset-btn.active {
+      border-color: #6c63ff;
+      background: #2a2050;
+      color: #a89fff;
+    }
+
+    .custom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-row input[type="number"] {
+      width: 80px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1.5px solid #2e2e42;
+      background: #1e1e2e;
+      color: #e0e0f0;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .custom-row input[type="number"]:focus {
+      border-color: #6c63ff;
+    }
+
+    .custom-row span {
+      font-size: 12px;
+      color: #666680;
+    }
+
+    /* Quality slider */
+    .quality-row {
+      margin-top: 10px;
+    }
+
+    .quality-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #8888aa;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    .quality-label span:last-child {
+      color: #6c63ff;
+      font-size: 12px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #6c63ff;
+    }
+
+    /* Compress button */
+    #compressBtn {
+      margin-top: 14px;
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #6c63ff, #3ecfcf);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.3px;
+    }
+
+    #compressBtn:hover { opacity: 0.9; }
+    #compressBtn:active { transform: scale(0.98); }
+    #compressBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Preview & result */
+    #resultArea { margin-top: 14px; display: none; }
+
+    .image-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .img-card {
+      flex: 1;
+      background: #16161f;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .img-card img {
+      width: 100%;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+
+    .img-card .card-label {
+      font-size: 10px;
+      color: #666680;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .img-card .card-size {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e0e0f0;
+      margin-top: 2px;
+    }
+
+    .img-card .card-size.success { color: #3ecfcf; }
+    .img-card .card-size.warning { color: #f0a050; }
+
+    .saving-badge {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: #3ecfcf;
+      font-weight: 600;
+    }
+
+    #downloadBtn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1.5px solid #3ecfcf;
+      background: transparent;
+      color: #3ecfcf;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    #downloadBtn:hover {
+      background: #0e2e2e;
+    }
+
+    /* Progress */
+    #progressArea {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .progress-bar-bg {
+      height: 6px;
+      background: #2a2a3c;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #6c63ff, #3ecfcf);
+      border-radius: 99px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+
+    .progress-label {
+      font-size: 11px;
+      color: #666680;
+      margin-top: 5px;
+      text-align: center;
+    }
+
+    .error-msg {
+      margin-top: 10px;
+      background: #2a1a1a;
+      border: 1px solid #7a3030;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: #f08080;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">🗜️</div>
+  <div>
+    <h1>Image Compressor</h1>
+    <p>Compress to target size · JPG & PNG</p>
+  </div>
+</div>
+
+<div class="body">
+
+  <!-- Drop zone -->
+  <div class="dropzone" id="dropzone">
+    <input type="file" id="fileInput" accept="image/jpeg,image/png" />
+    <div class="dz-icon">📁</div>
+    <div class="dz-title">Drop image here or click to upload</div>
+    <div class="dz-sub">Supports JPG and PNG</div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <label>Target Size</label>
+    <div class="preset-row">
+      <button class="preset-btn active" data-kb="200">200 KB</button>
+      <button class="preset-btn" data-kb="150">150 KB</button>
+      <button class="preset-btn" data-kb="100">100 KB</button>
+      <button class="preset-btn" data-kb="50">50 KB</button>
+    </div>
+    <div class="custom-row">
+      <input type="number" id="customKb" value="200" min="10" max="10000" />
+      <span>KB — custom</span>
+    </div>
+
+    <div class="quality-row">
+      <div class="quality-label">
+        <span>Max Quality</span>
+        <span id="qualityDisplay">85%</span>
+      </div>
+      <input type="range" id="qualitySlider" min="10" max="100" value="85" />
+    </div>
+  </div>
+
+  <button id="compressBtn" disabled>Select an image first</button>
+
+  <div id="errorMsg" class="error-msg"></div>
+
+  <div id="progressArea">
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">Compressing...</div>
+  </div>
+
+  <div id="resultArea">
+    <div class="image-row">
+      <div class="img-card">
+        <img id="originalPreview" src="" alt="Original" />
+        <div class="card-label">Original</div>
+        <div class="card-size" id="originalSize">—</div>
+      </div>
+      <div class="img-card">
+        <img id="compressedPreview" src="" alt="Compressed" />
+        <div class="card-label">Compressed</div>
+        <div class="card-size" id="compressedSize">—</div>
+      </div>
+    </div>
+    <div class="saving-badge" id="savingBadge"></div>
+    <button id="downloadBtn">⬇ Download Compressed Image</button>
+  </div>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
